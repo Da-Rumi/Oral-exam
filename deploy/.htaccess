@@ -1,0 +1,17 @@
+RewriteEngine On
+RewriteBase /
+
+# Handle clean URLs with or without trailing slashes
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*?)/?$ $1.html [L]
+
+# Handle Next.js client-side routing
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+
+# Enable CORS for static assets
+<FilesMatch "\.(js|css|jpg|jpeg|png|gif|ico|svg|woff|woff2|ttf|eot)$">
+  Header set Access-Control-Allow-Origin "*"
+</FilesMatch>

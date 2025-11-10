@@ -37,6 +37,7 @@ export function Navigation() {
     { name: 'Dashboard', href: '/dashboard', icon: Home },
     { name: 'Study', href: '/study', icon: BookOpen },
     { name: 'Profile', href: '/profile', icon: User },
+    { name: 'Settings', href: '/settings', icon: Settings },
   ];
 
   const adminNavigation = [

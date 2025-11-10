@@ -1,0 +1,16 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(auth)/layout,_N_T_/(auth)/admin/layout,_N_T_/(auth)/admin/questions/layout,_N_T_/(auth)/admin/questions/page,_N_T_/admin/questions/"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/!KGF1dGgp/admin/questions/__PAGE__",
+    "/!KGF1dGgp/admin/questions",
+    "/!KGF1dGgp/admin",
+    "/!KGF1dGgp",
+    "/_index"
+  ]
+}

@@ -21,15 +21,68 @@ export default function DashboardPage() {
   const router = useRouter();
 
   // Exam countdown (fixed date: Jan 17, 2026)
-  const examCountdown = useMemo(() => {
-    const target = new Date('2026-01-17T00:00:00');
-    const now = new Date();
-    const diffMs = target.getTime() - now.getTime();
-    const daysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-    const totalHours = daysLeft * 24;
-    const studyHoursAt7PerDay = daysLeft * 7;
-    return { daysLeft, totalHours, studyHoursAt7PerDay };
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+    totalHours: 0,
+    studyHoursAt7PerDay: 0
+  });
+
+  // Update countdown every second
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const target = new Date('2026-01-17T00:00:00');
+      const now = new Date();
+      const diffMs = target.getTime() - now.getTime();
+      
+      if (diffMs <= 0) {
+        return {
+          days: 0,
+          hours: 0,
+          minutes: 0,
+          seconds: 0,
+          totalHours: 0,
+          studyHoursAt7PerDay: 0
+        };
+      }
+
+      const daysLeft = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const hoursLeft = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutesLeft = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      const secondsLeft = Math.floor((diffMs % (1000 * 60)) / 1000);
+      
+      return {
+        days: daysLeft,
+        hours: hoursLeft,
+        minutes: minutesLeft,
+        seconds: secondsLeft,
+        totalHours: Math.ceil(diffMs / (1000 * 60 * 60)),
+        studyHoursAt7PerDay: daysLeft * 7
+      };
+    };
+
+    // Update immediately
+    setTimeLeft(calculateTimeLeft());
+    
+    // Then update every second
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft());
+    }, 1000);
+    
+    return () => clearInterval(timer);
   }, []);
+
+  const examCountdown = useMemo(() => ({
+    daysLeft: timeLeft.days,
+    hoursLeft: timeLeft.hours,
+    minutesLeft: timeLeft.minutes,
+    secondsLeft: timeLeft.seconds,
+    totalHours: timeLeft.totalHours,
+    studyHoursAt7PerDay: timeLeft.studyHoursAt7PerDay
+  }), [timeLeft]);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -118,18 +171,63 @@ export default function DashboardPage() {
           <CardDescription>Exam Date: January 17, 2026</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-md border p-4">
-              <div className="text-sm text-muted-foreground">📅 Days left</div>
-              <div className="text-2xl font-bold">{examCountdown.daysLeft}</div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 p-4 text-center">
+              <div className="text-sm font-medium text-blue-700">Days</div>
+              <div className="mt-1 text-3xl font-bold text-blue-900">
+                {String(examCountdown.daysLeft).padStart(2, '0')}
+              </div>
+              <div className="mt-1 text-xs text-blue-600">
+                {examCountdown.daysLeft === 1 ? 'Day' : 'Days'}
+              </div>
             </div>
-            <div className="rounded-md border p-4">
-              <div className="text-sm text-muted-foreground">🕒 Total hours remaining (24×days)</div>
-              <div className="text-2xl font-bold">{examCountdown.totalHours.toLocaleString()}</div>
+            <div className="rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 p-4 text-center">
+              <div className="text-sm font-medium text-blue-700">Hours</div>
+              <div className="mt-1 text-3xl font-bold text-blue-900">
+                {String(examCountdown.hoursLeft).padStart(2, '0')}
+              </div>
+              <div className="mt-1 text-xs text-blue-600">
+                {examCountdown.hoursLeft === 1 ? 'Hour' : 'Hours'}
+              </div>
             </div>
-            <div className="rounded-md border p-4">
-              <div className="text-sm text-muted-foreground">📚 Study hours available (7h/day)</div>
-              <div className="text-2xl font-bold">{examCountdown.studyHoursAt7PerDay.toLocaleString()}</div>
+            <div className="rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 p-4 text-center">
+              <div className="text-sm font-medium text-blue-700">Minutes</div>
+              <div className="mt-1 text-3xl font-bold text-blue-900">
+                {String(examCountdown.minutesLeft).padStart(2, '0')}
+              </div>
+              <div className="mt-1 text-xs text-blue-600">
+                {examCountdown.minutesLeft === 1 ? 'Minute' : 'Minutes'}
+              </div>
+            </div>
+            <div className="rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 p-4 text-center">
+              <div className="text-sm font-medium text-blue-700">Seconds</div>
+              <div className="mt-1 text-3xl font-bold text-blue-900">
+                {String(examCountdown.secondsLeft).padStart(2, '0')}
+              </div>
+              <div className="mt-1 text-xs text-blue-600">
+                {examCountdown.secondsLeft === 1 ? 'Second' : 'Seconds'}
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-lg bg-gradient-to-br from-green-50 to-green-100 p-4">
+              <div className="text-sm font-medium text-green-700">Total Hours Remaining</div>
+              <div className="mt-1 text-2xl font-bold text-green-900">
+                {examCountdown.totalHours.toLocaleString()}
+              </div>
+              <div className="mt-1 text-xs text-green-600">
+                (24 hours × {examCountdown.daysLeft} days)
+              </div>
+            </div>
+            <div className="rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 p-4">
+              <div className="text-sm font-medium text-purple-700">Study Hours Available</div>
+              <div className="mt-1 text-2xl font-bold text-purple-900">
+                {examCountdown.studyHoursAt7PerDay.toLocaleString()}
+              </div>
+              <div className="mt-1 text-xs text-purple-600">
+                (7 hours per day for {examCountdown.daysLeft} days)
+              </div>
             </div>
           </div>
         </CardContent>

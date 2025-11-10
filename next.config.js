@@ -1,12 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  
-  // Explicitly disable Turbopack
-  experimental: {
-    turbo: false
-  },
-  
+  output: 'export',
+  images: { unoptimized: true },
+  trailingSlash: true,
+
   // Force webpack
   webpack: (config, { isServer }) => {
     // Handle Firebase's use of Node.js modules
@@ -24,7 +22,6 @@ const nextConfig = {
     }
     return config;
   },
-  
   // Add polyfills for Node.js modules
   transpilePackages: [
     '@firebase/firestore',

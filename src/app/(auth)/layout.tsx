@@ -44,6 +44,7 @@ export default function AuthLayout({
             <div className="flex gap-2">
               <Link href="/dashboard"><Button size="sm" variant="outline">Dashboard</Button></Link>
               <Link href="/study"><Button size="sm" variant="outline">Study</Button></Link>
+              <Link href="/settings"><Button size="sm" variant="outline">Settings</Button></Link>
             </div>
           </div>
         </div>
