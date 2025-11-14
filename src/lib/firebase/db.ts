@@ -121,6 +121,7 @@ export const getQuestions = async (filters?: {
   teacher?: string;
   limit?: number;
   startAfterDoc?: QueryDocumentSnapshot<DocumentData>;
+  excludeStudied?: string[];
 }): Promise<{ questions: Question[]; lastVisible: QueryDocumentSnapshot<DocumentData> | null }> => {
   try {
     let q: Query<DocumentData> = query(
@@ -150,10 +151,13 @@ export const getQuestions = async (filters?: {
     
     const questions: Question[] = [];
     querySnapshot.forEach((doc) => {
-      questions.push({
-        id: doc.id,
-        ...doc.data(),
-      } as Question);
+      // Skip if this question is in the exclude list
+      if (!filters?.excludeStudied?.includes(doc.id)) {
+        questions.push({
+          id: doc.id,
+          ...doc.data(),
+        } as Question);
+      }
     });
 
     return {
@@ -206,6 +210,18 @@ export const updateUserProgress = async (
     });
   } catch (error) {
     console.error('Error updating user progress:', error);
+    throw error;
+  }
+};
+
+export const resetUserProgress = async (userId: string): Promise<void> => {
+  try {
+    await updateDoc(doc(userProgressRef, userId), {
+      questionsStudied: [],
+      updatedAt: new Date(),
+    });
+  } catch (error) {
+    console.error('Error resetting user progress:', error);
     throw error;
   }
 };
@@ -275,7 +291,12 @@ export const importQuestionsFromCSV = async (csvData: string): Promise<number> =
   }
 };
 
-export const getAllQuestions = async (filters?: { subject?: string; teacher?: string; max?: number }): Promise<Question[]> => {
+export const getAllQuestions = async (filters?: { 
+  subject?: string; 
+  teacher?: string; 
+  max?: number;
+  excludeStudied?: string[]; 
+}): Promise<Question[]> => {
   const out: Question[] = [];
   let last: QueryDocumentSnapshot<DocumentData> | null = null;
   const cap = filters?.max ?? 5000;
@@ -285,6 +306,7 @@ export const getAllQuestions = async (filters?: { subject?: string; teacher?: st
       teacher: filters?.teacher,
       limit: 200,
       startAfterDoc: last || undefined,
+      excludeStudied: filters?.excludeStudied,
     });
     out.push(...questions);
     if (!lastVisible || questions.length === 0) break;

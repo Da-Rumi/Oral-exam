@@ -4,13 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Clock, TrendingUp, Bookmark } from 'lucide-react';
-import { getQuestions, getUserProgress } from '@/lib/firebase/db';
+import { BookOpen, Clock, TrendingUp, Bookmark, RotateCcw } from 'lucide-react';
+import { getQuestions, getUserProgress, resetUserProgress } from '@/lib/firebase/db';
+import { useToast } from '@/components/ui/use-toast';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardPage() {
   const { user, userData } = useAuth();
+  const { toast } = useToast();
   const [stats, setStats] = useState({
     totalQuestions: 0,
     questionsStudied: 0,
@@ -84,45 +86,68 @@ export default function DashboardPage() {
     studyHoursAt7PerDay: timeLeft.studyHoursAt7PerDay
   }), [timeLeft]);
 
+  const fetchDashboardData = async () => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+      
+      // Fetch total questions
+      const questions = await getQuestions();
+      const totalQuestions = questions.questions.length;
+      
+      // Fetch user progress
+      const progress = await getUserProgress(user.uid);
+      const questionsStudied = progress?.questionsStudied?.length || 0;
+      
+      // Calculate progress percentage
+      const progressPercent = totalQuestions > 0 
+        ? Math.round((questionsStudied / totalQuestions) * 100) 
+        : 0;
+
+      setStats({
+        totalQuestions,
+        questionsStudied,
+        progress: progressPercent,
+        recentActivity: [
+          `You've studied ${questionsStudied} questions`,
+          totalQuestions > 0 
+            ? `You've completed ${progressPercent}% of the question bank`
+            : 'No questions available yet',
+          'Last studied: ' + new Date().toLocaleDateString(),
+        ],
+      });
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetProgress = async () => {
+    if (!user) return;
+    if (!confirm('Are you sure you want to reset your progress? This will mark all questions as unstudied.')) return;
+    
+    try {
+      await resetUserProgress(user.uid);
+      // Refresh the stats
+      await fetchDashboardData();
+      
+      toast({
+        title: 'Progress Reset',
+        description: 'Your study progress has been reset successfully.',
+      });
+    } catch (error) {
+      console.error('Error resetting progress:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to reset progress. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      if (!user) return;
-
-      try {
-        setLoading(true);
-        
-        // Fetch total questions
-        const questions = await getQuestions();
-        const totalQuestions = questions.questions.length;
-        
-        // Fetch user progress
-        const progress = await getUserProgress(user.uid);
-        const questionsStudied = progress?.questionsStudied?.length || 0;
-        
-        // Calculate progress percentage
-        const progressPercent = totalQuestions > 0 
-          ? Math.round((questionsStudied / totalQuestions) * 100) 
-          : 0;
-
-        setStats({
-          totalQuestions,
-          questionsStudied,
-          progress: progressPercent,
-          recentActivity: [
-            `You've studied ${questionsStudied} questions`,
-            totalQuestions > 0 
-              ? `You've completed ${progressPercent}% of the question bank`
-              : 'No questions available yet',
-            'Last studied: ' + new Date().toLocaleDateString(),
-          ],
-        });
-      } catch (error) {
-        console.error('Error fetching dashboard data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchDashboardData();
   }, [user]);
 
@@ -288,65 +313,40 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="col-span-4">
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>
-              Your recent study sessions and progress
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {stats.recentActivity.map((activity, index) => (
-                <div key={index} className="flex items-center">
-                  <div className="h-2 w-2 rounded-full bg-blue-500 mr-2"></div>
-                  <p className="text-sm">{activity}</p>
-                </div>
-              ))}
-              {stats.recentActivity.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  No recent activity to show. Start studying to see your progress!
-                </p>
-              )}
+      <Card>
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Recent Activity</CardTitle>
+              <CardDescription>Your recent study sessions and progress</CardDescription>
             </div>
-          </CardContent>
-        </Card>
-        <Card className="col-span-3">
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>
-              Jump back into your studies
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
             <Button 
               variant="outline" 
-              className="w-full justify-start"
-              onClick={() => router.push('/study')}
+              size="sm" 
+              onClick={handleResetProgress}
+              className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 h-8"
             >
-              <BookOpen className="mr-2 h-4 w-4" />
-              Continue Studying
+              <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+              Reset Progress
             </Button>
-            <Button 
-              variant="outline" 
-              className="w-full justify-start"
-              onClick={() => router.push('/study?filter=unstudied')}
-            >
-              <BookOpen className="mr-2 h-4 w-4" />
-              Study Unanswered
-            </Button>
-            <Button 
-              variant="outline" 
-              className="w-full justify-start"
-              onClick={() => router.push('/study?filter=difficult')}
-            >
-              <BookOpen className="mr-2 h-4 w-4" />
-              Review Difficult
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {stats.recentActivity.map((activity, index) => (
+              <div key={index} className="flex items-center">
+                <div className="h-2 w-2 rounded-full bg-blue-500 mr-2"></div>
+                <p className="text-sm">{activity}</p>
+              </div>
+            ))}
+            {stats.recentActivity.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No recent activity to show. Start studying to see your progress!
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

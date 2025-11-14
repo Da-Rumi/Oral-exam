@@ -17,7 +17,7 @@ export default function Home() {
             Medical Flashcards
           </h1>
           <p className="mx-auto max-w-2xl text-lg text-gray-600 dark:text-gray-300">
-            Prepare for your medical exams with interactive flashcards. Study smarter and harder.
+            Prepare for your medical exams with interactive flashcards. Study hard and smart.
           </p>
         </div>
 
